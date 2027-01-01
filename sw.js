@@ -1,5 +1,5 @@
 // ファイルを更新したら v1 を v2、v3… と変える
-const CACHE = 'suika-tap-v2';
+const CACHE = 'suika-tap-v5';
 const FILES = ['./', 'index.html', 'three.min.js', 'manifest.webmanifest', 'icon-180.png', 'icon-192.png', 'icon-512.png'];
 
 self.addEventListener('install', e => {
