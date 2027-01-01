@@ -38,7 +38,8 @@ button:focus-visible{outline:3px solid #17301f;outline-offset:3px}
 .sheet p{margin:8px 0 12px}
 .go{width:100%;background:var(--red);color:#fff;font-weight:700;font-size:19px;min-height:56px}
 .go:disabled{background:#cfd3c4;color:#59614f;cursor:default}
-.smp{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px}
+.smp{display:grid;grid-template-columns:minmax(0,1fr);margin-bottom:10px}
+#ref canvas{max-width:150px;margin:0 auto}
 .smp button{background:#dcebc4;padding:8px 4px;font-weight:700;line-height:1.3}
 .smp canvas{display:block;width:100%;height:34px}
 #home{pointer-events:auto;background:var(--ink);color:#fff;padding:0 14px;min-height:44px;font-weight:700;font-size:14px;margin:-3px 0}
@@ -71,7 +72,7 @@ small{display:block;font-size:13px;margin-top:10px}
 
 <section class="sheet" id="title">
   <h1>スイカを叩いて選べ</h1>
-  <p>見本の音を覚えて、当たりの一つを選ぼう。</p>
+  <p>当たりの音を覚えて、同じ音の一つを選ぼう。</p>
   <div id="stages" role="group" aria-label="ステージ"></div>
   <div id="samples" class="smp"></div>
   <button class="go" id="start">売り場へ行く</button>
@@ -83,7 +84,7 @@ small{display:block;font-size:13px;margin-top:10px}
 <section class="sheet" id="play" hidden>
   <div id="row"><div><b>おやじの我慢</b><div id="pat"></div></div>
   <button id="wave" aria-pressed="false">波形も見る</button></div>
-  <div id="refl">見本の音(何度聞いてもOK)</div>
+  <div id="refl">当たりの見本(何度聞いてもOK)</div>
   <div class="smp" id="ref" role="group" aria-label="見本の音"></div>
   <button class="go" id="buy" disabled>叩いてみる</button>
 </section>
@@ -187,11 +188,11 @@ function wave(cv,s){
   const w=cv.width=260,h=cv.height=92,x=cv.getContext('2d');x.lineWidth=5;x.strokeStyle='#1f6b3a';x.beginPath();
   for(let i=0;i<=w;i++){const t=i/w*.4;x.lineTo(i,h/2-Math.sin(t*s.f*.42)*Math.exp(-t/s.d*4)*h*.42)}x.stroke();
 }
-// 見本の音:最初の画面と、ゲーム中のパネルの両方に置く(我慢は減らない)
+// 見本の音:当たりの音だけ。最初の画面と、ゲーム中のパネルの両方に置く(我慢は減らない)
 function samples(){
-  for(const id of ['samples','ref']){$(id).replaceChildren(...S().kinds.map((t,i)=>{
-    const b=document.createElement('button'),c=document.createElement('canvas'),s=tone(1-i,S().gap),l=document.createElement('span');
-    l.textContent=t;b.setAttribute('aria-label','見本の音 '+t);wave(c,s);b.append(c,l);b.onclick=()=>knock(s);return b}))}
+  for(const id of ['samples','ref']){
+    const b=document.createElement('button'),c=document.createElement('canvas'),s=tone(0,S().gap),l=document.createElement('span');
+    l.textContent=`「${S().kinds[1]}」の音を聞く`;wave(c,s);b.append(c,l);b.onclick=()=>knock(s);$(id).replaceChildren(b)}
 }
 
 /* ---- 3D ---- */
