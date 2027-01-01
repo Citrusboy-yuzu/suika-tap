@@ -50,7 +50,6 @@ button:focus-visible{outline:3px solid #17301f;outline-offset:3px}
 .share textarea{grid-column:1/-1;display:block;width:100%;height:70px;padding:10px;font:16px/1.4 inherit;user-select:text;-webkit-user-select:text;border:1px solid #9aa58c}
 small{display:block;font-size:13px;margin-top:10px}
 #refl{font-size:13px;margin-bottom:4px}#ref button{min-height:44px;font-size:14px}#ref canvas{height:26px}#ref:not(.w) canvas{display:none}
-#samples canvas{display:none}#samples button{font-size:14px}
 #title h1{font-size:clamp(26px,7.6vw,36px)}#title p{margin:5px 0 8px;font-size:15px}
 #stages{display:flex;gap:8px;overflow-x:auto;margin:0 -20px 10px;padding:3px 20px;scrollbar-width:none}
 #stages button{flex:1 0 84px;background:#eef2df;padding:6px 4px;line-height:1.25;font-weight:700;font-size:13px}
@@ -72,9 +71,8 @@ small{display:block;font-size:13px;margin-top:10px}
 
 <section class="sheet" id="title">
   <h1>スイカを叩いて選べ</h1>
-  <p>当たりの音を覚えて、同じ音の一つを選ぼう。</p>
+  <p>叩いて音を聞き、当たりの一つを選ぼう。</p>
   <div id="stages" role="group" aria-label="ステージ"></div>
-  <div id="samples" class="smp"></div>
   <button class="go" id="start">売り場へ行く</button>
   <small>音が出ます。iPhoneはマナーモードを解除してください。<span id="best"></span></small>
   <div class="share" id="share1"></div>
@@ -188,9 +186,9 @@ function wave(cv,s){
   const w=cv.width=260,h=cv.height=92,x=cv.getContext('2d');x.lineWidth=5;x.strokeStyle='#1f6b3a';x.beginPath();
   for(let i=0;i<=w;i++){const t=i/w*.4;x.lineTo(i,h/2-Math.sin(t*s.f*.42)*Math.exp(-t/s.d*4)*h*.42)}x.stroke();
 }
-// 見本の音:当たりの音だけ。最初の画面と、ゲーム中のパネルの両方に置く(我慢は減らない)
+// 見本の音:当たりの音だけ。ゲーム中のパネルに置く(我慢は減らない)
 function samples(){
-  for(const id of ['samples','ref']){
+  for(const id of ['ref']){
     const b=document.createElement('button'),c=document.createElement('canvas'),s=tone(0,S().gap),l=document.createElement('span');
     l.textContent=`「${S().kinds[1]}」の音を聞く`;wave(c,s);b.append(c,l);b.onclick=()=>knock(s);$(id).replaceChildren(b)}
 }
