@@ -111,19 +111,19 @@ const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
    kinds: [高くて短い音, 正解の音, 低くてこもる音] の呼び名
    f=音の高さ  o=響きの成分  d=響きの長さ  gap=音の差(小さいほど難しい) */
 const STAGES=[
- {id:'suika',word:'ポン',cue:'当たりは「ポーン」と芯まで響きます。',name:'スイカ',place:'海辺の直売所',sign:'すいか',u:'玉',verb:'割る',kinds:['未熟','食べ頃','熟れすぎ'],f:300,o:2.1,d:.46,gap:1,
+ {id:'suika',cue:'当たりは「ポーン」と芯まで響きます。',name:'スイカ',place:'海辺の直売所',sign:'すいか',u:'玉',verb:'割る',kinds:['未熟','食べ頃','熟れすぎ'],f:300,o:2.1,d:.46,gap:1,
   hi:'いらっしゃい！ うまいの選びな',bad:['あちゃー、まだ白いよ','あちゃー、熟れすぎだ'],
   sky:['#2f9fdc','#bdeaf5','#fff2cf'],back:'#1787b5',ground:'#ecd08f',aw:'#d92b3a',shirt:'#fffdf3',apron:'#24528f',sun:'#fff0d0'},
- {id:'kabocha',word:'コト',cue:'当たりは「コトン」と低い余韻が残ります。',name:'かぼちゃ',place:'秋の畑',sign:'かぼちゃ',u:'個',verb:'割る',kinds:['若すぎ','ほくほく','スカスカ'],f:285,o:1.62,d:.4,gap:.94,
+ {id:'kabocha',cue:'当たりは「コトン」と低い余韻が残ります。',name:'かぼちゃ',place:'秋の畑',sign:'かぼちゃ',u:'個',verb:'割る',kinds:['若すぎ','ほくほく','スカスカ'],f:285,o:1.62,d:.4,gap:.94,
   hi:'煮てよし焼いてよし。ほくほくを選びな',bad:['まだ若いな。甘くないぞ','中がスカスカだ'],
   sky:['#d9622f','#f5a65b','#ffe6b0'],back:'#c08a35',ground:'#a06c36',aw:'#e08a1e',shirt:'#b8452f',apron:'#4d5b2c',sun:'#ffd9a0'},
- {id:'yashi',word:'ポコ',cue:'当たりは後から「ちゃぽん」と水が揺れます。',name:'ヤシの実',place:'南の島',sign:'ヤシの実',u:'個',verb:'割る',kinds:['カチカチ','たっぷり','からっぽ'],f:430,o:2.74,d:.38,gap:.92,
+ {id:'yashi',cue:'当たりは後から「ちゃぽん」と水が揺れます。',name:'ヤシの実',place:'南の島',sign:'ヤシの実',u:'個',verb:'割る',kinds:['カチカチ','たっぷり','からっぽ'],f:430,o:2.74,d:.38,gap:.92,
   hi:'アローハ！ 汁たっぷりを当ててくれ',bad:['カチカチで飲めないな','からっぽだ。もう誰か飲んだな'],
   sky:['#0fb0c9','#8be5dc','#fff6cf'],back:'#0e9f9c',ground:'#fbe7b4',aw:'#12908e',shirt:'#f0683c',apron:'#f7c948',sun:'#fff4d8'},
- {id:'miso',word:'ドン',cue:'当たりは太鼓のように長く響きます。',name:'味噌樽',place:'雪の味噌蔵',sign:'手造り味噌',u:'樽',verb:'開ける',kinds:['凍ってる','仕込み上々','すっぱい'],f:250,o:1.5,d:.58,gap:.62,
+ {id:'miso',cue:'当たりは太鼓のように長く響きます。',name:'味噌樽',place:'雪の味噌蔵',sign:'手造り味噌',u:'樽',verb:'開ける',kinds:['凍ってる','仕込み上々','すっぱい'],f:250,o:1.5,d:.58,gap:.62,
   hi:'寒いなか、よう来た。いい樽はどれだ',bad:['カチコチに凍ってるよ','うわ、すっぱい！ 寝かせすぎだ'],
   sky:['#7f9bb8','#c9d8e6','#f4f7f9'],back:'#d5e0ea',ground:'#eef3f7',aw:'#33507d',shirt:'#33507d',apron:'#7b2f34',sun:'#f3f6ff'},
- {id:'tamago',word:'カチ',cue:'当たりは中から「コツコツ」と返事があります。',name:'恐竜の卵',place:'火山のふもと',sign:'きょうりゅう',u:'個',verb:'割る',kinds:['ただの石','生まれる寸前','からっぽ'],f:520,o:3.1,d:.34,gap:.84,
+ {id:'tamago',cue:'当たりは中から「コツコツ」と返事があります。',name:'恐竜の卵',place:'火山のふもと',sign:'きょうりゅう',u:'個',verb:'割る',kinds:['ただの石','生まれる寸前','からっぽ'],f:520,o:3.1,d:.34,gap:.84,
   hi:'静かに…。生まれる寸前のが一つある',bad:['ただの石だったな','からっぽ。もう出ていったあとだ'],
   sky:['#34194a','#a5384c','#ff9a4d'],back:'#4b3040',ground:'#7d5847',aw:'#7a3f8a',shirt:'#c9a86a',apron:'#6b5a34',sun:'#ffc79a'}];
 const ROUNDS=[{n:3,taps:7,gap:1},{n:3,taps:6,gap:.8},{n:4,taps:7,gap:.65},{n:5,taps:8,gap:.52},{n:5,taps:7,gap:.42}];
@@ -405,7 +405,7 @@ function begin(){
 }
 function hit(m){
   if(mode!=='play')return;const u=m.userData;sel=m;knock(u.s);u.hit=1;tap={m,t:0};popT=1;
-  $('pop').textContent='';if(showWave){const c=document.createElement('canvas');$('pop').append(c);wave(c,u.s)}else $('pop').textContent=S().word;
+  $('pop').textContent='';if(showWave){const c=document.createElement('canvas');$('pop').append(c);wave(c,u.s)}
   if(left===0){mode='reveal';rage=1;anger=1;say('叩きすぎだ！ 帰ってくれ！');osc(150,90,.4,.5,'sawtooth',.12);if(navigator.vibrate)navigator.vibrate(200);return later(()=>done(false,true),1500)}
   left--;const R=ROUNDS[rnum];anger=1-left/R.taps;hud();$('buy').disabled=false;$('buy').textContent=`この${S().name}を${S().verb}`;
   if(left===0)say('もう叩くなよ。次は怒るぞ');else if(left===2)say('…まだ叩くのかい');else if(left===Math.ceil(R.taps/2))say('そんなに叩くもんじゃないよ');
