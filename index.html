@@ -126,7 +126,8 @@ const STAGES=[
  {id:'tamago',cue:'当たりは中から「コツコツ」と返事があります。',name:'恐竜の卵',place:'火山のふもと',sign:'きょうりゅう',u:'個',verb:'割る',kinds:['ただの石','生まれる寸前','からっぽ'],f:520,o:3.1,d:.34,gap:.84,
   hi:'静かに…。生まれる寸前のが一つある',bad:['ただの石だったな','からっぽ。もう出ていったあとだ'],
   sky:['#34194a','#a5384c','#ff9a4d'],back:'#4b3040',ground:'#7d5847',aw:'#7a3f8a',shirt:'#c9a86a',apron:'#6b5a34',sun:'#ffc79a'}];
-const ROUNDS=[{n:3,taps:7,gap:1},{n:3,taps:6,gap:.8},{n:4,taps:7,gap:.65},{n:5,taps:8,gap:.52},{n:5,taps:7,gap:.42}];
+// n=並ぶ数 taps=叩ける回数 gap=音の差 pt=当たりの点(残した回数は1回20点)
+const ROUNDS=[{n:3,taps:7,gap:1,pt:100},{n:3,taps:6,gap:.8,pt:120},{n:4,taps:7,gap:.65,pt:150},{n:5,taps:8,gap:.52,pt:200},{n:5,taps:7,gap:.42,pt:250}];
 const PASS=3; // 次のステージが開く正解数
 let sno=0;const S=()=>STAGES[sno];
 
@@ -418,9 +419,9 @@ function buy(){
   later(()=>done(ok),1900);
 }
 function done(ok,mad){
-  let p=0;if(ok){p=100+left*20;score+=p;wins++}hud();const [a,,c]=S().kinds;
+  let p=0;if(ok){p=ROUNDS[rnum].pt+left*20;score+=p;wins++}hud();const [a,,c]=S().kinds;
   $('rh').textContent=mad?'売り場を追い出された':ok?`正解！ +${p}点`:'はずれ';
-  $('rp').textContent=mad?'我慢の丸がなくなったら、叩かずに決めましょう。':ok?`正解100点、残した我慢が${left}回で${left*20}点。`:sel.userData.kind>0?`音が高く、響きが短いのは「${a}」のしるし。${S().cue}`:`音が低く、こもって響かないのは「${c}」のしるし。${S().cue}`;
+  $('rp').textContent=mad?'我慢の丸がなくなったら、叩かずに決めましょう。':ok?`正解${ROUNDS[rnum].pt}点、残した我慢が${left}回で${left*20}点。`:sel.userData.kind>0?`音が高く、響きが短いのは「${a}」のしるし。${S().cue}`:`音が低く、こもって響かないのは「${c}」のしるし。${S().cue}`;
   $('share2').hidden=$('again').hidden=true;$('next').textContent=rnum+1<ROUNDS.length?'次の回へ':'結果を見る';mode='done';panel('result');
 }
 function finish(){
