@@ -68,6 +68,16 @@ button,.share a{transition:transform .1s ease-out}
 button:active:not(:disabled),.share a:active{transform:scale(.97)}
 @keyframes up{from{transform:translate(-50%,24px);opacity:0}}
 .sheet{animation:up .2s cubic-bezier(.2,.8,.3,1)}
+#resume{width:100%;margin-bottom:8px;background:var(--ink);color:#fff;font-weight:700}
+/* 横向きのスマホ:パネルを右に寄せ、左側で遊ぶ(JSのaim()と同じ条件) */
+@media(orientation:landscape) and (max-height:520px){
+ .sheet{left:auto;right:0;transform:none;width:min(46vw,400px);height:100%;max-height:none;padding-right:max(20px,env(safe-area-inset-right,0px));border-radius:0;animation-name:side}
+ #hud{right:min(46vw,400px);padding-left:max(16px,env(safe-area-inset-left,0px))}
+ #say{left:max(16px,env(safe-area-inset-left,0px));top:66px;transform:none;max-width:19vw;padding:8px 12px;font-size:14px}
+ #say::after{left:auto;right:-11px;top:50%;bottom:auto;margin:-7px 0 0;border:7px solid transparent;border-left:12px solid var(--paper);border-right:0}
+ #bang{left:27vw;top:66%}
+}
+@keyframes side{from{transform:translateX(24px);opacity:0}}
 </style>
 <canvas id="view" aria-label="スイカ売り場。スイカを叩くと音が鳴ります"></canvas>
 <div id="hud" hidden><div id="rd"></div><div id="sc"><number-flow id="scv"></number-flow></div><button id="home">最初に戻る</button></div>
@@ -78,6 +88,7 @@ button:active:not(:disabled),.share a:active{transform:scale(.97)}
   <h1>スイカを叩いて選べ</h1>
   <p>叩いて音を聞き、当たりの一つを選ぼう。</p>
   <div id="stages" role="group" aria-label="ステージ"></div>
+  <button id="resume" hidden></button>
   <button class="go" id="start">売り場へ行く</button>
   <small>音が出ます。iPhoneはマナーモードを解除してください。<span id="best"></span></small>
   <div class="share" id="share1"></div>
@@ -131,10 +142,21 @@ const ROUNDS=[{n:3,taps:7,gap:1,pt:100},{n:3,taps:6,gap:.8,pt:120},{n:4,taps:7,g
 const PASS=3; // 次のステージが開く正解数
 let sno=0;const S=()=>STAGES[sno];
 
-/* ---- 記録 ---- */
+/* ---- 記録 ----
+   読み込むときに必ず形を確かめる。保存するときは、別のタブの記録と良いほうを取る */
+const KEY='suika-prog',TOP=ROUNDS.reduce((a,r)=>a+r.pt+(r.taps-1)*20,0);
+const num=(v,max)=>Math.min(max,Math.max(0,Math.trunc(+v)||0));
+const clean=o=>{const r={};if(o&&typeof o==='object')for(const {id} of STAGES){const q=o[id];if(q&&typeof q==='object')r[id]={best:num(q.best,TOP),wins:num(q.wins,ROUNDS.length)}}return r};
+const read=k=>{try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}};
+const write=(k,v)=>{try{v?localStorage.setItem(k,JSON.stringify(v)):localStorage.removeItem(k)}catch(e){}};
 let prog={};
-try{prog=JSON.parse(localStorage.getItem('suika-prog'))||{};const o=+localStorage.getItem('suika-best')||0;
-  if(o&&!prog.suika)prog.suika={best:o,wins:Math.min(5,Math.ceil(o/240))}}catch(e){prog={}}
+function sync(){const o=clean(read(KEY));for(const id in o){const p=prog[id]||{best:0,wins:0};prog[id]={best:Math.max(p.best,o[id].best),wins:Math.max(p.wins,o[id].wins)}}}
+sync();
+// 途中の勝負:回が始まるときと結果が出たときに覚え、再読み込みしても続きから遊べる
+const keep=run=>write(KEY+'-run',run);
+function kept(){const q=read(KEY+'-run');if(!q||typeof q!=='object'||!STAGES[q.sno]||!isOpen(q.sno))return null;const r=num(q.rnum,ROUNDS.length);return r?{sno:q.sno,rnum:r,score:num(q.score,TOP),wins:num(q.wins,r)}:null}
+// 1ステージだけだった頃の最高記録を引き継ぐ
+{const o=num(read('suika-best'),TOP);if(o&&!prog.suika)prog.suika={best:o,wins:Math.min(5,Math.ceil(o/240))}}
 const rec=i=>prog[STAGES[i].id]||{best:0,wins:0};
 const isOpen=i=>i===0||rec(i-1).wins>=PASS||rec(i).wins>0;
 
@@ -377,7 +399,10 @@ function share(id,text){
   el.replaceChildren(b,a('LINEで送る','https://line.me/R/share?text='+q(text+'\n'+LINK)),other(text)||a('Xに投稿','https://twitter.com/intent/tweet?text='+q(text)+'&url='+q(LINK)));el.hidden=false;
 }
 share('share1','叩いて、音だけで当たりを選ぶゲーム「スイカを叩いて選べ」');
-const panel=n=>['title','play','result'].forEach(i=>$(i).hidden=i!==n);
+// 画面が切り替わった直後の押しすぎ(連打)は受け付けない
+let shownAt=-1e9,tapAt=-1e9;
+addEventListener('click',e=>{if(e.target.closest?.('.sheet')&&performance.now()-shownAt<350){e.preventDefault();e.stopPropagation()}},true);
+const panel=n=>{shownAt=performance.now();['title','play','result'].forEach(i=>$(i).hidden=i!==n)};
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
 const SPOT={3:[[-1.75,.55],[0,.75],[1.75,.55]],4:[[-1.75,.15],[-.62,1],[.75,.95],[1.85,.15]],5:[[-1.9,.95],[0,1.05],[1.9,.95],[-1.05,-.5],[1.05,-.5]]};
 function lay(R){
@@ -387,6 +412,7 @@ function lay(R){
 const icons=STAGES.map(s=>{const c=cutSheet(s.id,0);return sheet(128,128,x=>x.drawImage(c,0,0,128,128))});
 const star=w=>w>=5?3:w>=4?2:w>=PASS?1:0;
 function menu(){
+  sync();const k=kept();$('resume').hidden=!k;if(k)$('resume').textContent=k.rnum<ROUNDS.length?`続きから(${STAGES[k.sno].name} ${k.rnum+1}回戦・${k.score}点)`:`前回の結果を見る(${STAGES[k.sno].name})`;
   $('stages').replaceChildren(...STAGES.map((s,i)=>{
     const b=document.createElement('button'),ok=isOpen(i),n=document.createElement('span'),t=document.createElement('i');
     b.setAttribute('aria-pressed',i===sno);b.className=ok?'':'lock';n.textContent=s.name;t.textContent=ok?'★'.repeat(star(rec(i).wins))+'☆'.repeat(3-star(rec(i).wins)):'まだ';
@@ -401,32 +427,33 @@ if($('scv').update){$('scv').format={useGrouping:false};$('scv').numberSuffix='�
 function hud(){$('rd').textContent=`${S().name} ${rnum+1}/${ROUNDS.length}`;points();
   $('pat').innerHTML=Array.from({length:ROUNDS[rnum].taps},(_,i)=>`<i class="${i<left?'':'x'}"></i>`).join('');$('pat').setAttribute('aria-label',`残り${left}回`)}
 function begin(){
-  const R=ROUNDS[rnum];mode='play';left=R.taps;sel=open=null;anger=rage=0;ring.visible=false;lay(R);hud();$('hud').hidden=false;panel('play');aim();
+  const R=ROUNDS[rnum];mode='play';left=R.taps;keep({sno,rnum,score,wins});tapAt=-1e9;sel=open=null;anger=rage=0;ring.visible=false;lay(R);hud();$('hud').hidden=false;panel('play');aim();
   $('buy').disabled=true;$('buy').textContent=`${S().name}を叩いてみる`;say([`「${S().kinds[1]}」は一つだけだよ`,'さっきより似てるぞ','今度は四つだ。わかるかい','五つ並べたよ。悩みな','最後だ。耳の勝負だな'][rnum]);
 }
 function hit(m){
-  if(mode!=='play')return;const u=m.userData;sel=m;knock(u.s);u.hit=1;tap={m,t:0};popT=1;
+  if(mode!=='play')return;const now=performance.now();if(now-tapAt<(left?110:700))return;tapAt=now;shownAt=-1e9; // 指のふるえや勢いの連打で失格にしない
+  const u=m.userData;sel=m;knock(u.s);u.hit=1;tap={m,t:0};popT=1;
   $('pop').textContent='';if(showWave){const c=document.createElement('canvas');$('pop').append(c);wave(c,u.s)}
-  if(left===0){mode='reveal';rage=1;anger=1;say('叩きすぎだ！ 帰ってくれ！');osc(150,90,.4,.5,'sawtooth',.12);if(navigator.vibrate)navigator.vibrate(200);return later(()=>done(false,true),1500)}
+  if(left===0){mode='reveal';$('buy').disabled=true;rage=1;anger=1;say('叩きすぎだ！ 帰ってくれ！');osc(150,90,.4,.5,'sawtooth',.12);if(navigator.vibrate)navigator.vibrate(200);return later(()=>done(false,true),1500)}
   left--;const R=ROUNDS[rnum];anger=1-left/R.taps;hud();$('buy').disabled=false;$('buy').textContent=`この${S().name}を${S().verb}`;
   if(left===0)say('もう叩くなよ。次は怒るぞ');else if(left===2)say('…まだ叩くのかい');else if(left===Math.ceil(R.taps/2))say('そんなに叩くもんじゃないよ');
 }
 function buy(){
-  if(mode!=='play'||!sel)return;mode='reveal';ring.visible=false;open=sel;openT=0;sel.userData.st.visible=false;say('いくぞ…');
+  if(mode!=='play'||!sel)return;mode='reveal';$('buy').disabled=true;ring.visible=false;open=sel;openT=0;sel.userData.st.visible=false;say('いくぞ…');
   later(()=>OPEN[S().id](),500);
   const k=sel.userData.kind,ok=k===0;
   later(()=>{if(ok){tune();if(S().id==='tamago')[0,.16].forEach(t=>osc(900,1700,.25,.13,'triangle',.45+t));anger=0;say(S().id==='tamago'?'おお、生まれた！':`お見事！ ${S().kinds[1]}だ`)}else{osc(220,140,.3,.5,'triangle');say(S().bad[k>0?0:1])}},900);
   later(()=>done(ok),1900);
 }
 function done(ok,mad){
-  let p=0;if(ok){p=ROUNDS[rnum].pt+left*20;score+=p;wins++}hud();const [a,,c]=S().kinds;
+  let p=0;if(ok){p=ROUNDS[rnum].pt+left*20;score+=p;wins++}keep({sno,rnum:rnum+1,score,wins});hud();const [a,,c]=S().kinds;
   $('rh').textContent=mad?'売り場を追い出された':ok?`正解！ +${p}点`:'はずれ';
   $('rp').textContent=mad?'我慢の丸がなくなったら、叩かずに決めましょう。':ok?`正解${ROUNDS[rnum].pt}点、残した我慢が${left}回で${left*20}点。`:sel.userData.kind>0?`音が高く、響きが短いのは「${a}」のしるし。${S().cue}`:`音が低く、こもって響かないのは「${c}」のしるし。${S().cue}`;
   $('share2').hidden=$('again').hidden=true;$('next').textContent=rnum+1<ROUNDS.length?'次の回へ':'結果を見る';mode='done';panel('result');
 }
 function finish(){
-  mode='end';const s=S(),r=rec(sno),up=score>r.best,had=sno+1<STAGES.length&&isOpen(sno+1);
-  prog[s.id]={best:Math.max(r.best,score),wins:Math.max(r.wins,wins)};try{localStorage.setItem('suika-prog',JSON.stringify(prog))}catch(e){}
+  mode='end';shownAt=performance.now();sync();const s=S(),r=rec(sno),up=score>r.best,had=sno+1<STAGES.length&&isOpen(sno+1);
+  prog[s.id]={best:Math.max(r.best,score),wins:Math.max(r.wins,wins)};write(KEY,prog);write(KEY+'-run',null)
   const last=sno+1===STAGES.length,nx=!last&&isOpen(sno+1),rank=[`${s.name}に嫌われた人`,'たまたま当たった人','なかなかの耳','売り場の跡取り','おやじの右腕',`${s.name}の神様`][wins];
   $('rh').textContent=rank;
   $('rp').textContent=`${ROUNDS.length}${s.u}中${wins}${s.u}正解、${score}点。${up?'最高記録です！':`最高記録は${prog[s.id].best}点。`}${nx&&!had?`「${STAGES[sno+1].place}」が開きました！`:!last&&!nx?`あと${PASS-wins}${s.u}で次のステージが開きます。`:last&&wins>=PASS?'これで全ステージ制覇です！':''}`;
@@ -434,9 +461,12 @@ function finish(){
   $('next').textContent=nx?`次は${STAGES[sno+1].place}へ`:'もう一度遊ぶ';$('again').hidden=!nx;say(wins>3?'うちで働かないか？':'また来な！');
 }
 const fresh=()=>{rnum=score=wins=0;begin()};
+$('resume').onclick=()=>{const k=kept();if(!k)return menu();audio();({sno,rnum,score,wins}=k);dress();
+  if(rnum<ROUNDS.length)return begin();
+  rnum=ROUNDS.length-1;left=0;lay(ROUNDS[rnum]);hud();$('hud').hidden=false;panel('result');aim();finish()};
 $('again').onclick=fresh;
 function home(){
-  timers.forEach(clearTimeout);timers=[];mode='title';rnum=score=wins=0;sel=open=tap=null;anger=rage=popT=0;hand.visible=false;$('pop').style.opacity=0;
+  timers.forEach(clearTimeout);timers=[];write(KEY+'-run',null);mode='title';rnum=score=wins=0;sel=open=tap=null;anger=rage=popT=0;hand.visible=false;$('pop').style.opacity=0;
   lay(ROUNDS[0]);$('hud').hidden=true;menu();say(S().hi);panel('title');aim();
 }
 $('home').onclick=home;
@@ -447,15 +477,16 @@ $('buy').onclick=buy;
 $('next').onclick=()=>{if(mode==='end'){if(sno+1<STAGES.length&&isOpen(sno+1)){sno++;dress()}fresh()}else if(rnum+1<ROUNDS.length){rnum++;begin()}else finish()};
 $('wave').onclick=e=>{showWave=!showWave;e.currentTarget.setAttribute('aria-pressed',showWave);$('ref').classList.toggle('w',showWave)};
 const ray=new THREE.Raycaster();
-$('view').addEventListener('pointerdown',e=>{const p=new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(p,cam);
+$('view').addEventListener('pointerdown',e=>{if(e.button)return;const p=new THREE.Vector2(e.clientX/innerWidth*2-1,1-e.clientY/innerHeight*2);ray.setFromCamera(p,cam);
   const h=ray.intersectObjects(list,true)[0];if(h){let o=h.object;while(!o.userData.s)o=o.parent;hit(o)}});
 addEventListener('keydown',e=>{const n=+e.key;if(n>=1&&n<=list.length&&!e.repeat){const s=[...list].sort((a,b)=>a.position.x-b.position.x);hit(s[n-1])}});
 
 /* ---- 描画 ---- */
-function aim(){ren.setSize(innerWidth,innerHeight,false);cam.aspect=innerWidth/innerHeight;
-  cam.fov=Math.max(48,2*Math.atan(Math.tan(.31)/cam.aspect)*180/Math.PI);
-  // 下のパネルに隠れないよう、絵を少し上へずらす
-  cam.setViewOffset(innerWidth,innerHeight,0,innerHeight*(mode==='title'?.17:.12),innerWidth,innerHeight);cam.updateProjectionMatrix()}
+function aim(){ren.setSize(innerWidth,innerHeight,false);
+  const side=innerWidth>innerHeight&&innerHeight<=520,pw=side?Math.min(innerWidth*.46,400):0; // 横向きのスマホではパネルが右に来る
+  cam.aspect=innerWidth/innerHeight;cam.fov=Math.max(48,2*Math.atan(Math.tan(.31)*innerHeight/(innerWidth-pw))*180/Math.PI);
+  // パネルに隠れないよう、絵をずらす
+  cam.setViewOffset(innerWidth,innerHeight,pw/2,side?0:innerHeight*(mode==='title'?.17:.12),innerWidth,innerHeight);cam.updateProjectionMatrix()}
 addEventListener('resize',aim);cam.position.set(0,3.6,9.3);cam.lookAt(0,1.3,0);aim();
 const red=col('#d8382c'),base=col('#e5a673'),V=new THREE.Vector3(),ease=t=>1-(1-Math.min(1,Math.max(0,t)))**3;
 let last=performance.now(),shown=0;
@@ -485,6 +516,7 @@ function frame(now){
 }
 // 続きから:いちばん先の開いているステージを選んでおく
 for(let i=0;i<STAGES.length;i++)if(isOpen(i))sno=i;
+sno=kept()?.sno??sno;
 const boot=d=>{if(d&&STAGES[d.sno]&&isOpen(d.sno))sno=d.sno;dress();
   if(d&&d.on){({rnum,score,wins}=d);begin()}else{lay(ROUNDS[0]);menu();say(S().hi)}requestAnimationFrame(frame)},H=window.claude?.hot;
 H?.snapshot?.(()=>({on:mode==='play'||mode==='reveal',rnum,score,wins,sno}));
